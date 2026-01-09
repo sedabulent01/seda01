@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seda'nın</title>
+<style>
+/* --- Mobil ve küçük ekranlar için uyum --- */
+@media (max-width: 600px) {
+  .grid { grid-template-columns: 1fr; gap: 12px; }
+  header.hero h1 { font-size: 22px; }
+  header.hero p { font-size: 14px; }
+  .card { padding: 12px; }
+  input, textarea { padding: 10px 12px; font-size: 13px; }
+  button { padding: 8px 12px; font-size: 14px; }
+  .record-wrap { width: 180px; height: 180px; }
+  .tracklist .pill { padding: 6px 10px; font-size: 12px; }
+  .controls { flex-direction: column; align-items: stretch; gap: 8px; }
+  .progress { height: 8px; }
+  .progress .handle { width: 12px; height: 12px; }
+  .time { font-size: 12px; }
+}
+
+@media (max-width: 400px) {
+  .record-wrap { width: 150px; height: 150px; }
+  header.hero h1 { font-size: 20px; }
+  header.hero p { font-size: 12px; }
+}
+
+/* Temel renk ve stil ayarları */
+:root {
+  --lav-1: #6b4ea0;
+  --lav-2: #9b7ed0;
+  --lav-3: #dbcaf2;
+  --ink: #1f1330;
+  --muted: #7a6a92;
+  --bg-card: #fdfbff;
+  --shadow-light: rgba(107,78,160,0.10);
+  --shadow-dark: rgba(0,0,0,0.15);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0; padding: 0;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(180deg, var(--lav-3), var(--lav-2));
+  color: var(--ink);
+}
+
+.container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+
+header.hero {
+  background: linear-gradient(180deg, rgba(107,78,160,0.1), rgba(155,126,208,0.1));
+  border-radius: 24px; padding: 24px; text-align: center; margin-bottom: 24px;
+}
+header.hero h1 { margin: 0; font-size: 28px; }
+header.hero p { margin: 6px 0 0; color: var(--muted); font-style: italic; }
+
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;
+}
+
+.card {
+  background: var(--bg-card); border-radius: 22px; padding: 16px;
+  box-shadow: 0 8px 20px var(--shadow-light); position: relative;
+  transition: transform 0.2s ease;
+}
+.card:hover { transform: translateY(-4px); }
+.card h2 { margin: 0 0 12px; font-size: 20px; }
+
+input, textarea {
+  width: 100%; border: 1px solid rgba(107,78,160,0.25); border-radius: 14px;
+  padding: 12px 14px; font-size: 14px; outline: none; background: #fff; margin-bottom: 8px;
+  transition: border-color 0.2s;
+}
+input:focus, textarea:focus { border-color: var(--lav-1); }
+
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--lav-1); color: #fff; border: none; border-radius: 14px;
+  padding: 10px 14px; cursor: pointer; font-weight: 600;
+  box-shadow: 0 6px 16px rgba(107,78,160,0.25);
+  transition: transform 0.1s ease, box-shadow 0.2s ease;
+}
+button:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(107,78,160,0.3); }
+button:active { transform: scale(0.98); }
+.btn-ghost { background: transparent; color: var(--lav-1); border: 1px solid rgba(107,78,160,0.25); box-shadow: none; }
+
+.notes-list, .songs-list {
+  display: flex; flex-direction: column; gap: 12px; margin-top: 12px;
+}
+.note-card, .song-card {
+  background: #fff; border-radius: 12px; padding: 12px 16px; box-shadow: 0 4px 12px var(--shadow-dark);
+  transform: rotate(calc(-2deg + 4deg * var(--r))); position: relative; word-break: break-word;
+  transition: transform 0.2s ease;
+}
+.note-card:hover, .song-card:hover { transform: rotate(0deg) scale(1.02); }
+.note-card .delete-btn, .song-card .delete-btn {
+  position: absolute; top: 6px; right: 6px; background: transparent; color: red; border: none; font-weight: bold; cursor: pointer;
+}
+
+.record-player { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.record-wrap { position: relative; width: 260px; height: 260px; }
+.record {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #111 0 20px, #1a1a1a 21px 24px, #111 25px 100%);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25), inset 0 0 6px rgba(255,255,255,0.06);
+  animation: spin 4.5s linear infinite; animation-play-state: paused;
+  display: grid; place-items: center; position: relative;
+}
+.record::after {
+  content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #000; border: 2px solid #444;
+}
+.label { position: absolute; width: 52%; height: 52%; border-radius: 50%; overflow: hidden; border: 4px solid #0d0d0d; background-size: cover; background-position: center; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.controls { display: flex; align-items: center; gap: 12px; margin-top: 8px; width: 100%; }
+
+.progress-container {
+  display: flex; align-items: center; gap: 8px; margin-top: 12px; width: 100%;
+}
+.progress { flex: 1; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.5); position: relative; cursor: pointer; overflow: hidden; }
+.progress .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--lav-2), var(--lav-1)); }
+.progress .handle { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--lav-1); pointer-events: none; }
+
+.time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+
+.tracklist { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+.pill { border-radius: 999px; padding: 8px 12px; border: 1px solid rgba(107,78,160,0.25); background: #fff; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.pill.active { background: var(--lav-1); color: #fff; border-color: transparent; }
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+<div class="container">
+<header class="hero">
+  <h1>Seda Hanım’a</h1>
+  <p>“Bu hayatın seninle beraber daha az sıradan olma ihtimali var” 💜</p>
+</header>
+
+<div class="grid">
+  <section class="card" id="songs-card">
+    <h2>Melodi Defterin</h2>
+    <input id="songTitle" placeholder="Şarkı adı (opsiyonel)">
+    <input id="songUrl" placeholder="Dosya adı veya link">
+    <button id="addSongBtn">Ekle</button>
+    <div class="songs-list" id="songsList"></div>
+  </section>
+
+  <section class="card">
+    <h2>Not Defteri</h2>
+    <textarea id="noteArea" placeholder="Yazmak istediğiniz not..."></textarea>
+    <button id="saveNoteBtn">Kaydet</button>
+    <div class="notes-list" id="notesList"></div>
+  </section>
+
+  <section class="card player">
+    <h2>Benden sana...</h2>
+    <div class="record-player">
+      <div class="record-wrap"><div class="record" id="record"><div class="label" id="cover"></div></div></div>
+
+      <div class="progress-container">
+        <span id="curr" class="time">0:00</span>
+        <div class="progress" id="progress"><div class="bar" id="bar"></div><div class="handle" id="handle"></div></div>
+        <span id="dur" class="time">0:00</span>
+      </div>
+
+      <div class="controls">
+        <button id="playPauseBtn">▶︎ / ❚❚</button>
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.7">
+      </div>
+
+      <div class="tracklist" id="tracklist"></div>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+// Kısa selector
+const $ = s=>document.querySelector(s);
+
+// Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyAsGATmwH03wrijyL7BzQ2l8sbZBpbTORs",
+  authDomain: "reyo-f2e12.firebaseapp.com",
+  databaseURL: "https://reyo-f2e12-default-rtdb.firebaseio.com",
+  projectId: "reyo-f2e12",
+  storageBucket: "reyo-f2e12.appspot.com",
+  messagingSenderId: "101974086558",
+  appId: "1:101974086558:web:326207cacfd40c1db47c8f"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// Notlar
+const noteArea=$("#noteArea"), saveNoteBtn=$("#saveNoteBtn"), notesList=$("#notesList");
+const noteRef=db.ref('notes');
+function renderNotes(data){
+  notesList.innerHTML="";
+  Object.keys(data||{}).forEach(key=>{
+    const it=data[key];
+    const card=document.createElement("div");
+    card.className="note-card"; card.style.setProperty('--r', Math.random());
+    card.textContent=it.text;
+    const del=document.createElement("button"); del.textContent="×"; del.className="delete-btn";
+    del.onclick=()=>noteRef.child(key).remove();
+    card.appendChild(del); notesList.appendChild(card);
+  });
+}
+noteRef.on('value', snap=>renderNotes(snap.val()));
+saveNoteBtn.onclick=()=>{
+  const val=noteArea.value.trim(); if(!val) return;
+  noteRef.push({text:val, createdAt:Date.now()});
+  noteArea.value="";
+};
+
+// Şarkılar
+const songsRef = db.ref('songs');
+const addSongBtn = $("#addSongBtn"), songTitle = $("#songTitle"), songUrl = $("#songUrl"), songsList = $("#songsList");
+function renderSongs(data){
+  songsList.innerHTML = "";
+  Object.keys(data || {}).forEach(key => {
+    const it = data[key];
+    const card = document.createElement("div");
+    card.className = "song-card"; card.style.setProperty('--r', Math.random());
+    const link = document.createElement("a");
+    link.href = it.url; link.target = "_blank"; link.textContent = it.title || it.url;
+    link.style.textDecoration = "none"; link.style.color = "var(--lav-1)"; link.style.fontWeight = "600";
+    const del = document.createElement("button"); del.textContent = "×"; del.className = "delete-btn";
+    del.onclick = () => songsRef.child(key).remove();
+    card.appendChild(link); card.appendChild(del); songsList.appendChild(card);
+  });
+}
+songsRef.on('value', snap=>renderSongs(snap.val()));
+addSongBtn.onclick=()=>{
+  const title=songTitle.value.trim(), url=songUrl.value.trim(); if(!url) return;
+  songsRef.push({title,url,createdAt:Date.now()});
+  songTitle.value=""; songUrl.value="";
+};
+
+// Müzik çalar
+const record=$("#record"), cover=$("#cover"), playPauseBtn=$("#playPauseBtn");
+const progress=$("#progress"), bar=$("#bar"), handle=$("#handle");
+const currEl=$("#curr"), durEl=$("#dur"), tracklistEl=$("#tracklist");
+const volume=$("#volume");
+
+const tracks=[
+  {title:"Senin", file:"track1.mp3", cover:"a.jpg"},
+  {title:"İçin", file:"track2.mp3", cover:"b.jpg"}
+];
+
+const audio = new Audio(); audio.preload="metadata"; audio.volume=0.7;
+let current=0, dragging=false;
+
+function setCover(url){ cover.style.backgroundImage=`url('${url}')`; }
+function load(i=current){ current=i; audio.src=tracks[current].file; audio.currentTime=0; setCover(tracks[current].cover); updateTracklist(); }
+function play(){ audio.play().then(()=>{ record.style.animationPlayState="running"; playPauseBtn.textContent="❚❚ Duraklat"; }).catch(()=>playPauseBtn.textContent="▶︎ Oynat"); }
+function pause(){ audio.pause(); record.style.animationPlayState="paused"; playPauseBtn.textContent="▶︎ Oynat"; }
+playPauseBtn.onclick = ()=> audio.paused ? play() : pause();
+
+// Zaman güncelleme ve sürükleme
+audio.ontimeupdate = ()=>{
+  if(dragging) return;
+  const p = (audio.currentTime/(audio.duration||1))*100;
+  bar.style.width = p + "%";
+  handle.style.left = p + "%";
+  currEl.textContent = Math.floor(audio.currentTime/60) + ":" + String(Math.floor(audio.currentTime%60)).padStart(2,"0");
+};
+audio.onloadedmetadata = ()=>{ durEl.textContent = Math.floor(audio.duration/60) + ":" + String(Math.floor(audio.duration%60)).padStart(2,"0"); };
+audio.onended = ()=>{ record.style.animationPlayState="paused"; load((current+1)%tracks.length); play(); };
+
+// Sürükleme fonksiyonu
+function seekFromClientX(x){
+  const rect = progress.getBoundingClientRect();
+  const ratio = Math.min(1, Math.max(0, (x-rect.left)/rect.width));
+  audio.currentTime = ratio*(audio.duration||0);
+  const p = ratio*100; bar.style.width=p+"%"; handle.style.left=p+"%";
+  currEl.textContent = Math.floor(audio.currentTime/60) + ":" + String(Math.floor(audio.currentTime%60)).padStart(2,"0");
+}
+progress.onmousedown = e=>{ dragging=true; seekFromClientX(e.clientX); };
+window.onmousemove = e=>{ if(dragging) seekFromClientX(e.clientX); };
+window.onmouseup = ()=>{ dragging=false; };
+progress.ontouchstart = e=>{ dragging=true; seekFromClientX(e.touches[0].clientX); };
+window.ontouchmove = e=>{ if(dragging) seekFromClientX(e.touches[0].clientX); };
+window.ontouchend = ()=>{ dragging=false; };
+
+// Ses kontrolü
+volume.oninput = ()=>{ audio.volume = volume.value; };
+
+// Tracklist güncelle
+function updateTracklist(){
+  tracklistEl.innerHTML="";
+  tracks.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.className="pill" + (i===current ? " active" : "");
+    b.textContent=t.title;
+    b.onclick=()=>{ load(i); play(); };
+    tracklistEl.appendChild(b);
+  });
+}
+
+// Başlangıç yükleme
+load(0);
+updateTracklist();
+</script>
+</body>
+</html>
